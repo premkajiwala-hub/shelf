@@ -16,6 +16,11 @@ try {
 const categoryOf = (site) => site.category || UNSORTED;
 const clamp = (low, value, high) => Math.max(low, Math.min(value, high));
 
+// Chrome keeps a tab's icon by its address, so an address that never changes can
+// go on showing an old picture. The version makes it a new one after an update.
+const { version } = chrome.runtime.getManifest();
+document.head.append(el("link", { rel: "icon", href: `icons/32.png?v=${version}` }));
+
 /* ---------- Drawing ---------- */
 
 // One image address per screenshot, reused until the screenshot changes.
