@@ -597,7 +597,7 @@ dialog::backdrop {
   background: rgb(255 255 255 / 0.86);
 }
 
-dialog form {
+#edit-form {
   display: grid;
   grid-template-columns: 70px 1fr;
   gap: 0 28px;
@@ -627,9 +627,33 @@ dialog form {
   margin-left: auto;
 }
 
-#toast {
+#setup {
+  padding: 26px 28px 24px;
+}
+
+#setup h2 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#setup p {
+  margin-top: 12px;
+}
+
+#setup-error {
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+}
+
+#setup .actions {
+  margin-top: 22px;
+}
+
+/* Kept clear of the footer, so a message never covers its buttons. */
+.message {
   position: fixed;
-  bottom: 24px;
+  bottom: 76px;
   left: 50%;
   z-index: 1;
   display: flex;
@@ -644,7 +668,7 @@ dialog form {
   translate: -50% 0;
 }
 
-#toast .link {
+.message .link {
   color: var(--paper);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -692,7 +716,7 @@ dialog form {
     width: 46vw;
   }
 
-  dialog form {
+  #edit-form {
     grid-template-columns: 1fr;
     padding: 22px 20px 0;
   }
