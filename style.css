@@ -570,8 +570,8 @@ main {
 }
 
 footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0 22px;
   padding: 6px 0 20px;
@@ -579,8 +579,11 @@ footer {
   font-size: 15px;
 }
 
-#count {
-  margin-right: auto;
+.backup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 22px;
 }
 
 /* ---------- Edit window and messages ---------- */
@@ -651,6 +654,19 @@ dialog form {
 }
 
 /* ---------- Narrow windows ---------- */
+
+@media (max-width: 900px) {
+  footer {
+    grid-template-columns: auto 1fr;
+  }
+
+  #credit {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-top: 6px;
+    text-align: center;
+  }
+}
 
 @media (max-width: 760px) {
   #search {
