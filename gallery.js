@@ -335,7 +335,8 @@ new ResizeObserver(() => {
   const width = $("shelves").clientWidth;
   if (width === lastWidth) return;
   lastWidth = width;
-  draw();
+  // Drawing resizes what is being watched, so wait for the next frame.
+  requestAnimationFrame(draw);
 }).observe($("shelves"));
 
 /* ---------- Search ---------- */

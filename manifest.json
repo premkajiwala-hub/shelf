@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shelf",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "Save websites you like as a link and a screenshot.",
   "minimum_chrome_version": "116",
   "permissions": [
