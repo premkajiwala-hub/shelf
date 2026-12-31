@@ -6,7 +6,6 @@
     <title>Shelf</title>
     <link rel="icon" href="icons/32.png" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="updater.js"></script>
     <script type="module" src="gallery.js"></script>
   </head>
   <body class="gallery">
@@ -34,7 +33,6 @@
 
     <footer>
       <span id="count" role="status"></span>
-      <button type="button" class="link" id="auto-update" hidden></button>
       <button type="button" class="link" id="export">Download backup</button>
       <button type="button" class="link" id="import">Restore backup</button>
       <input type="file" id="file" accept=".json,application/json" hidden />
@@ -58,30 +56,7 @@
       </form>
     </dialog>
 
-    <dialog id="setup" aria-labelledby="setup-title">
-      <h2 id="setup-title">Automatic updates</h2>
-      <p>
-        Shelf looks for a new version on GitHub when you open the gallery and installs it into its
-        own folder. Your saved sites stay as they are.
-      </p>
-      <p>
-        Choose the folder you loaded into Chrome, the one with <b>manifest.json</b> in it, and let
-        Chrome edit it.
-      </p>
-      <p id="setup-error" role="alert" hidden></p>
-      <div class="actions">
-        <button type="button" class="primary" id="setup-choose">Choose folder</button>
-        <button type="button" class="link" id="setup-cancel">Cancel</button>
-      </div>
-    </dialog>
-
-    <div id="notice" class="message" role="status" hidden>
-      <span id="notice-text"></span>
-      <button type="button" class="link" id="notice-action"></button>
-      <button type="button" class="link" id="notice-close">Close</button>
-    </div>
-
-    <div id="toast" class="message" role="status" hidden>
+    <div id="toast" role="status" hidden>
       <span id="toast-text"></span>
       <button type="button" class="link" id="undo">Undo</button>
     </div>
