@@ -1,8 +1,8 @@
 import { cleanUrl, domainOf, findByUrl, putSite } from "./lib/db.js";
 import { processCapture } from "./lib/image.js";
 import { categoryPicker } from "./lib/category.js";
-
-const $ = (id) => document.getElementById(id);
+import { $, el } from "./lib/dom.js";
+import { spine, toneOf } from "./lib/spine.js";
 
 function say(text) {
   $("message").textContent = text;
@@ -36,10 +36,17 @@ async function start() {
   const shot = capture?.shot ?? existing?.shot ?? null;
   const colors = capture?.colors ?? existing?.colors ?? [];
 
-  if (shot) {
-    $("preview").src = URL.createObjectURL(shot);
-    $("preview").hidden = false;
-  }
+  const tone = capture?.tone ?? existing?.tone ?? null;
+
+  // The book as it will stand in the gallery, with the name kept up to date.
+  const picture = el("span", { className: "pic" });
+  if (shot) picture.append(el("img", { src: URL.createObjectURL(shot), alt: "" }));
+  else picture.append(el("span", { className: "no-shot", textContent: "No screenshot" }));
+  const drawPreview = () => {
+    const title = $("name").value.trim() || domainOf(url);
+    $("preview").replaceChildren(spine(title, toneOf({ tone, colors, shot }), 176), picture);
+  };
+
   if (existing) {
     say("Already on your shelf. Update it to replace the screenshot.");
     $("save").textContent = "Update";
@@ -48,6 +55,8 @@ async function start() {
   }
 
   $("name").value = existing?.title ?? (tab.title?.trim() || domainOf(url));
+  drawPreview();
+  $("name").addEventListener("input", drawPreview);
   const category = await categoryPicker($("category"), existing?.category);
   $("form").hidden = false;
   $("save").focus();
@@ -62,6 +71,7 @@ async function start() {
         title: $("name").value.trim() || domainOf(url),
         category: category(),
         colors,
+        tone,
         shot,
         savedAt: existing?.savedAt ?? Date.now(),
       });

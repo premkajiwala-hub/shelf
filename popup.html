@@ -7,7 +7,7 @@
     <script type="module" src="popup.js"></script>
   </head>
   <body class="popup">
-    <header>
+    <header class="board">
       <h1>Shelf</h1>
       <button type="button" class="link" id="open">Open gallery</button>
     </header>
@@ -15,7 +15,7 @@
     <p id="message" role="status" hidden></p>
 
     <form id="form" hidden>
-      <div class="shot"><img id="preview" alt="" hidden /></div>
+      <div id="preview" class="board" aria-hidden="true"></div>
       <label>
         Name
         <input type="text" id="name" autocomplete="off" required />

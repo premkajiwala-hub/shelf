@@ -9,8 +9,12 @@
     <script type="module" src="gallery.js"></script>
   </head>
   <body class="gallery">
-    <header>
+    <header class="board">
       <h1>Shelf</h1>
+      <div id="views" role="group" aria-label="View">
+        <button type="button" id="view-spines">Spines</button>
+        <button type="button" id="view-covers">Covers</button>
+      </div>
       <input type="search" id="search" placeholder="Search" aria-label="Search saved sites" />
     </header>
 
@@ -20,8 +24,8 @@
     </nav>
 
     <main>
-      <ul id="sites"></ul>
-      <div id="empty" hidden>
+      <div id="shelves"></div>
+      <div id="empty" class="board" hidden>
         <p id="empty-text"></p>
         <button type="button" class="link" id="clear">Clear filters</button>
       </div>
@@ -36,15 +40,18 @@
 
     <dialog id="editor" aria-label="Edit site">
       <form method="dialog" id="edit-form">
-        <label>
-          Name
-          <input type="text" id="edit-name" autocomplete="off" required />
-        </label>
-        <fieldset id="edit-category"></fieldset>
-        <div class="actions">
-          <button type="submit" class="primary">Save changes</button>
-          <button type="button" class="link" id="cancel">Cancel</button>
-          <button type="button" class="link" id="remove">Remove</button>
+        <div id="edit-spine" aria-hidden="true"></div>
+        <div class="fields">
+          <label>
+            Name
+            <input type="text" id="edit-name" autocomplete="off" required />
+          </label>
+          <fieldset id="edit-category"></fieldset>
+          <div class="actions">
+            <button type="submit" class="primary">Save changes</button>
+            <button type="button" class="link" id="cancel">Cancel</button>
+            <button type="button" class="link" id="remove">Remove</button>
+          </div>
         </div>
       </form>
     </dialog>

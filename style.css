@@ -1,23 +1,28 @@
-/* White page, black type, one grey. The only colour comes from the sites. */
+/* White page, black boards. All other color comes from the saved sites. */
 
 @font-face {
-  font-family: "Schibsted Grotesk";
-  src: url("fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
-  font-weight: 400 900;
+  font-family: Archivo;
+  src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
 }
 
 :root {
   color-scheme: light;
   --ink: #000;
-  --quiet: #6a6a6a;
-  --hairline: #e2e2e2;
+  --quiet: #5f5f5f;
+  --hairline: #d9d9d9;
+  --edge: rgb(0 0 0 / 0.16);
   --paper: #fff;
+  --board: 4px;
+  --move: 280ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
   margin: 0;
   padding: 0;
 }
@@ -29,7 +34,7 @@
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 400 15px/1.4 "Schibsted Grotesk", system-ui, sans-serif;
+  font: 400 16px/1.4 Archivo, system-ui, sans-serif;
 }
 
 button,
@@ -50,30 +55,59 @@ button {
   outline-offset: 3px;
 }
 
+/* This line height puts the baseline on the bottom edge, so the name stands on
+   the board below it. */
 h1 {
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  padding-top: 0.1em;
+  font-size: 34px;
+  font-weight: 750;
+  font-stretch: 112%;
+  line-height: 0.668;
+  letter-spacing: -0.045em;
+}
+
+/* A black board under the element that runs off both sides of the window. */
+.board {
+  position: relative;
+}
+
+.board::after {
+  content: "";
+  position: absolute;
+  right: calc(-1 * var(--gutter));
+  bottom: calc(-1 * var(--board));
+  left: calc(-1 * var(--gutter));
+  height: var(--board);
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }
 
 /* ---------- Shared controls ---------- */
 
 .link {
+  min-height: 44px;
   color: var(--quiet);
 }
 
 .link:hover {
   color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 .primary {
-  padding: 9px 18px;
+  min-height: 44px;
+  padding: 0 18px;
   background: var(--ink);
   color: var(--paper);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .primary:hover {
@@ -85,29 +119,23 @@ h1 {
   cursor: default;
 }
 
-form {
-  display: grid;
-  gap: 18px;
-}
-
 label,
 legend {
   color: var(--quiet);
-  font-size: 13px;
+  font-size: 14px;
 }
 
-input[type="text"],
-input[type="search"] {
+input[type="text"] {
+  height: 40px;
   border-bottom: 1px solid var(--hairline);
-  padding: 5px 0;
-  font-size: 15px;
   color: var(--ink);
+  font-size: 16px;
 }
 
-input[type="text"]:focus,
-input[type="search"]:focus {
+input[type="text"]:focus {
   outline: none;
   border-color: var(--ink);
+  box-shadow: 0 1px var(--ink);
 }
 
 label input {
@@ -122,7 +150,6 @@ label input {
 
 fieldset {
   border: 0;
-  min-width: 0;
 }
 
 .chips {
@@ -133,9 +160,10 @@ fieldset {
 }
 
 .chip {
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 0 11px;
   border: 1px solid var(--hairline);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .chip:hover {
@@ -150,285 +178,449 @@ fieldset {
 
 .chips input {
   flex: 1 1 110px;
-  min-width: 110px;
-  font-size: 14px;
+}
+
+/* ---------- Spine and screenshot ---------- */
+
+/* lib/spine.js sets --ground, --band, --letters, --thick and --tall. */
+.spine {
+  position: relative;
+  flex: none;
+  width: var(--thick);
+  height: var(--tall);
+  background: linear-gradient(var(--ground) calc(100% - 34px), var(--band) 0);
+  color: var(--letters);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.spine span {
+  position: absolute;
+  inset: 16px 0 44px;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font-size: 20px;
+  font-weight: 650;
+  font-stretch: 76%;
+  line-height: 1.08;
+}
+
+.pic {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.pic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 1px var(--edge), inset -1px 0 var(--edge);
+}
+
+.pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.no-shot {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--quiet);
 }
 
 /* ---------- Save popup ---------- */
 
 .popup {
-  width: 320px;
-  padding: 18px;
+  --gutter: 18px;
+  width: 340px;
+  padding: 18px var(--gutter);
+  overflow-x: clip;
 }
 
 .popup header {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
-.popup h1 {
-  font-size: 20px;
+.popup header .link {
+  min-height: 36px;
+  font-size: 15px;
 }
 
 .popup #message {
-  margin-bottom: 14px;
+  margin-bottom: 18px;
   color: var(--quiet);
+  font-size: 15px;
 }
 
-.popup .shot {
-  border-bottom: 1px solid var(--ink);
+.popup form {
+  display: grid;
+  gap: 18px;
 }
 
-.popup .shot img {
-  display: block;
-  width: 100%;
-  max-height: 170px;
-  object-fit: cover;
-  object-position: top;
-  border: 1px solid var(--hairline);
-  border-bottom: 0;
+#preview {
+  display: flex;
+  height: 176px;
+  margin-bottom: var(--board);
+}
+
+#preview .pic {
+  flex: 1;
 }
 
 /* ---------- Gallery ---------- */
 
 .gallery {
-  --gutter: clamp(20px, 4vw, 56px);
+  --gutter: max(4vw, 16px);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 36px var(--gutter) 28px;
+  padding: 0 var(--gutter);
+  overflow-x: clip;
 }
 
 .gallery header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 28px;
+  align-items: flex-end;
+  gap: 12px clamp(14px, 3vw, 36px);
+  padding-top: clamp(26px, 3.4vw, 44px);
 }
 
-.gallery header input {
-  width: min(260px, 50vw);
+.gallery h1 {
+  margin-right: auto;
+  font-size: clamp(46px, 6.2vw, 82px);
+}
+
+#views {
+  display: flex;
+}
+
+#views button {
+  min-height: 44px;
+  padding: 0 9px;
+  color: var(--quiet);
+}
+
+#views button:hover {
+  color: var(--ink);
+}
+
+#views [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* As wide as all ten ribbons, so it lines up with them. */
+#search {
+  width: 276px;
+  height: 44px;
+  padding: 0 2px;
+}
+
+#search:focus {
+  outline: none;
+  box-shadow: inset 0 -5px var(--ink);
 }
 
 #filters {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 14px 32px;
-  margin-bottom: 44px;
+  gap: 0 32px;
+  min-height: 104px;
+  margin-top: var(--board);
 }
 
 #categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  align-content: flex-start;
+  gap: 0 22px;
+  padding-top: 12px;
 }
 
-.tab {
-  padding: 3px 0;
+#categories button {
+  min-height: 36px;
   color: var(--quiet);
-  border-bottom: 1px solid transparent;
 }
 
-.tab:hover {
+#categories button:hover {
   color: var(--ink);
 }
 
-.tab[aria-pressed="true"] {
+#categories [aria-pressed="true"] {
   color: var(--ink);
-  border-color: var(--ink);
+  font-weight: 650;
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
 }
 
+/* Bookmark ribbons hang from the board. The picked one is pulled down. */
 #colors {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   gap: 4px;
+  height: 92px;
 }
 
-.dot {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid transparent;
+.ribbon {
+  --notch: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
+  position: relative;
+  width: 24px;
+  height: 46px;
+  background: var(--color);
+  clip-path: var(--notch);
+  transition: height var(--move);
 }
 
-.dot::before {
+.ribbon[data-color="white"] {
+  background: #9a9a9a;
+}
+
+.ribbon[data-color="white"]::before {
   content: "";
-  width: 14px;
-  height: 14px;
+  position: absolute;
+  inset: 0 1px 1.5px;
+  background: #fff;
+  clip-path: var(--notch);
+}
+
+@media (hover: hover) {
+  .ribbon:hover {
+    height: 58px;
+  }
+}
+
+.ribbon[aria-pressed="true"] {
+  height: 88px;
+}
+
+/* An outline would be cut off by the ribbon's shape, so focus shows as a dot. */
+.ribbon:focus-visible {
+  outline: none;
+}
+
+.ribbon:focus-visible::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 8px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--dot);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
-}
-
-.dot:hover {
-  border-color: var(--hairline);
-}
-
-.dot[aria-pressed="true"] {
-  border-color: var(--ink);
+  background: #fff;
+  box-shadow: 0 0 0 2px #000;
 }
 
 main {
   flex: 1;
 }
 
-/* Screenshots stand on a thin black line that runs the full width of the row,
-   whatever their height, with the label underneath: a shelf. */
-#sites {
-  --gap: clamp(20px, 2.6vw, 40px);
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 48px var(--gap);
-  overflow-x: clip;
+.shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 76px;
+}
+
+.group {
+  position: relative;
+  flex: none;
+}
+
+/* The category name sits under the edge of the board. */
+.group h2 {
+  position: absolute;
+  top: calc(100% + var(--board) + 9px);
+  left: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.group ul {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
   list-style: none;
 }
 
-#sites li {
-  position: relative;
-  min-width: 0;
+.covers ul {
+  gap: 24px;
 }
 
-#sites a {
-  display: block;
+.book {
+  position: relative;
+  flex: none;
+  height: var(--tall);
+}
+
+.covers .book {
+  --cover: calc(var(--column) - var(--thick));
+}
+
+.book a {
+  display: flex;
+  height: 100%;
   color: inherit;
   text-decoration: none;
 }
 
-#sites a:focus-visible {
-  outline-offset: -2px;
+.book a:focus-visible {
+  outline: 3px solid var(--letters);
+  outline-offset: -5px;
 }
 
-#sites .shot {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  aspect-ratio: 16 / 10;
+/* A closed book hides its cover. Opening it slides the cover out. */
+.cover {
+  width: 0;
+  overflow: hidden;
+  transition: width var(--move);
 }
 
-#sites .shot::after {
-  content: "";
+.open .cover {
+  width: var(--cover);
+}
+
+.cover .pic {
+  width: var(--cover);
+  height: calc(100% - 42px);
+}
+
+/* The strip along the foot of an open book. It is outside the link, so Edit is
+   a button of its own. */
+.strip {
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100vw;
-  height: 1px;
-  background: var(--ink);
+  right: 0;
+  bottom: 0;
+  left: var(--thick);
+  height: 42px;
+  overflow: hidden;
+  visibility: hidden;
+  border-right: 1px solid var(--edge);
+  pointer-events: none;
 }
 
-#sites img,
-.no-shot {
-  width: 100%;
-  max-height: 100%;
-  border: 1px solid var(--hairline);
-  border-bottom: 0;
+.open .strip {
+  visibility: visible;
 }
 
-#sites img {
-  display: block;
-  object-fit: cover;
-  object-position: top;
+.strip div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--cover);
+  height: 100%;
+  padding-left: 14px;
+  font-size: 14px;
 }
 
-.no-shot {
-  display: grid;
-  place-items: center;
-  height: 62%;
-  color: var(--quiet);
-}
-
-.title,
-.domain {
-  display: block;
+.strip span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.title {
-  margin-top: 13px;
-  padding-right: 44px;
-  font-weight: 500;
-}
-
-#sites a:hover .title {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.domain {
+.strip time {
+  margin-right: auto;
   color: var(--quiet);
-  font-size: 14px;
+  white-space: nowrap;
 }
 
-.edit {
-  position: absolute;
-  right: 0;
-  bottom: 20px;
-  font-size: 14px;
+.strip button {
+  height: 42px;
+  padding: 0 14px;
+  font-weight: 600;
+  pointer-events: auto;
 }
 
-@media (hover: hover) {
-  .edit {
-    opacity: 0;
-  }
-  li:hover .edit,
-  .edit:focus-visible {
-    opacity: 1;
-  }
+.strip button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.strip button:focus-visible {
+  outline-offset: -5px;
 }
 
 #empty {
-  max-width: 44ch;
-  color: var(--quiet);
+  margin-bottom: 40px;
+  padding: 80px 0 26px;
+  font-size: 20px;
+}
+
+#empty p {
+  max-width: 46ch;
 }
 
 #empty .link {
-  margin-top: 10px;
   color: var(--ink);
+  font-size: 16px;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
-  margin-top: 64px;
+  align-items: center;
+  gap: 0 22px;
+  padding: 6px 0 20px;
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 #count {
   margin-right: auto;
 }
 
+/* ---------- Edit window and messages ---------- */
+
 dialog {
-  width: min(400px, calc(100vw - 32px));
+  width: min(540px, calc(100vw - 32px));
   margin: auto;
-  border: 1px solid var(--ink);
+  border: 2px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
 }
 
-dialog form {
-  padding: 24px;
+dialog::backdrop {
+  background: rgb(255 255 255 / 0.86);
 }
 
-dialog::backdrop {
-  background: rgb(255 255 255 / 0.82);
+dialog form {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 0 28px;
+  padding: 28px 28px 0;
+}
+
+/* The spine stands on the window's bottom edge. */
+#edit-spine {
+  display: flex;
+  align-self: end;
+}
+
+.fields {
+  display: grid;
+  gap: 22px;
+  padding-bottom: 24px;
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 6px 18px;
 }
 
 #remove {
@@ -437,25 +629,75 @@ dialog::backdrop {
 
 #toast {
   position: fixed;
+  bottom: 24px;
   left: 50%;
-  bottom: 28px;
+  z-index: 1;
   display: flex;
+  align-items: center;
   gap: 18px;
+  width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 11px 18px;
+  min-height: 48px;
+  padding: 6px 18px;
   background: var(--ink);
   color: var(--paper);
-  transform: translateX(-50%);
-}
-
-#toast-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  translate: -50% 0;
 }
 
 #toast .link {
   color: var(--paper);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 760px) {
+  #search {
+    width: clamp(110px, 24vw, 276px);
+  }
+
+  #filters {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0;
+    margin-bottom: 22px;
+  }
+
+  #colors {
+    height: 66px;
+  }
+
+  .ribbon[aria-pressed="true"] {
+    height: 64px;
+  }
+}
+
+@media (max-width: 560px) {
+  .gallery header {
+    flex-wrap: wrap;
+  }
+
+  .gallery h1 {
+    flex: 1 0 100%;
+    order: 3;
+    font-size: 64px;
+  }
+
+  #views {
+    margin: 0 auto 0 -9px;
+  }
+
+  #search {
+    width: 46vw;
+  }
+
+  dialog form {
+    grid-template-columns: 1fr;
+    padding: 22px 20px 0;
+  }
+
+  #edit-spine {
+    display: none;
+  }
 }

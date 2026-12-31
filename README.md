@@ -1,11 +1,11 @@
 # Shelf
 
-A small Chrome extension that saves websites you like as a link and a screenshot, and shows them all on one plain white page.
+A small Chrome extension that saves websites you like as a link and a screenshot, and stands them on a shelf like books.
 
-![The Shelf gallery: website screenshots standing in rows on a thin black line](docs/gallery.png)
+![The Shelf gallery: saved websites as colored book spines on black shelves, with one open to its screenshot](docs/gallery.png)
 
 - **Save in one step.** Click the icon or press <kbd>Alt</kbd>+<kbd>S</kbd>, pick a category, press Enter.
-- **Find it by how it looked.** Filter by category or colour, or search. Colours are read from the screenshot.
+- **Find it by how it looked.** Every spine is painted with its site's own colors. Filter by category or color, or search.
 - **Private.** Everything stays in your browser. There is no account, server or tracking.
 
 ## Install
@@ -21,9 +21,12 @@ Shelf isn't on the Chrome Web Store, so you load it yourself. You need Chrome 11
 
 <img src="docs/popup.png" width="320" alt="The save window, with a screenshot preview, a name, category buttons and a Save button">
 
-- Click **Open gallery** in the save window to see everything you've saved, newest first.
+- Click **Open gallery** in the save window to see everything you've saved, grouped by category.
+- Point at a spine to open it to its screenshot, and click to visit the site. The left and right arrow keys work too.
+- Choose **Covers** to see every screenshot at once.
+- Pull a ribbon to see only the sites with that color.
 - Press <kbd>/</kbd> in the gallery to search.
-- Hover over a site to edit or remove it.
+- Use **Edit** on an open site to rename, move or remove it.
 - Save the same page again to replace its screenshot.
 
 The screenshot shows what's visible on screen, so close cookie banners and scroll to the part you like first.
@@ -49,7 +52,9 @@ Plain HTML, CSS and JavaScript, with no dependencies and no build step. Edit a f
 | `gallery.*` | The gallery page |
 | `style.css` | All styling |
 | `lib/db.js` | Storage and link clean-up |
-| `lib/image.js` | Screenshot resizing and colour detection |
+| `lib/image.js` | Screenshot resizing and color detection |
+| `lib/spine.js` | Drawing a site as a book spine |
+| `lib/dom.js` | Two small helpers for making page elements |
 | `lib/category.js` | Category buttons; edit `STARTERS` to change the defaults |
 
 The `key` in `manifest.json` keeps the extension's ID the same wherever the folder is, so moving it doesn't lose your sites. If you publish your own version, remove it.
@@ -58,4 +63,4 @@ Bug reports and pull requests are welcome.
 
 ## Licence
 
-[MIT](LICENSE). The Schibsted Grotesk font in `fonts/` has its own licence, the [SIL Open Font License](fonts/OFL.txt).
+[MIT](LICENSE). The Archivo font in `fonts/` has its own licence, the [SIL Open Font License](fonts/OFL.txt).

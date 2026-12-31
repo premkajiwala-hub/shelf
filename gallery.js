@@ -1,17 +1,20 @@
-import { allSites, cleanUrl, deleteSite, domainOf, onChange, putSite } from "./lib/db.js";
-import { COLORS } from "./lib/image.js";
+import { allSites, cleanUrl, deleteSite, domainOf, onChange, putSite, setTone } from "./lib/db.js";
+import { COLORS, toneFromShot } from "./lib/image.js";
 import { categoryPicker } from "./lib/category.js";
-
-const $ = (id) => document.getElementById(id);
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
+import { $, el } from "./lib/dom.js";
+import { heightOf, paint, spine, thickness, toneOf } from "./lib/spine.js";
 
 const UNSORTED = "Unsorted";
 const filter = { text: "", category: null, color: null };
 let sites = [];
+let loaded = false;
+let view = "spines";
+try {
+  if (localStorage.getItem("view") === "covers") view = "covers";
+} catch {}
+
+const categoryOf = (site) => site.category || UNSORTED;
+const clamp = (low, value, high) => Math.max(low, Math.min(value, high));
 
 /* ---------- Drawing ---------- */
 
@@ -28,12 +31,35 @@ function shotUrl({ id, shot }) {
 
 async function refresh() {
   sites = await allSites();
+  loaded = true;
+  draw();
+  addMissingTones();
+}
+
+// Sites saved by an older version have no spine colors yet. Read them once.
+let reading = false;
+async function addMissingTones() {
+  const missing = sites.filter((site) => site.shot && !site.tone);
+  if (reading || !missing.length) return;
+  reading = true;
+  for (const site of missing) {
+    try {
+      const tone = await toneFromShot(site.shot);
+      await setTone(site.id, tone);
+      const current = sites.find((s) => s.id === site.id);
+      if (current) current.tone = tone;
+    } catch (error) {
+      console.warn("Couldn’t read colors:", site.url, error);
+    }
+  }
+  reading = false;
   draw();
 }
 
 function draw() {
+  if (!loaded) return;
   // A filter can point at something that was just removed or renamed.
-  if (filter.category && !sites.some((s) => (s.category || UNSORTED) === filter.category)) {
+  if (filter.category && !sites.some((s) => categoryOf(s) === filter.category)) {
     filter.category = null;
   }
   if (filter.color && !sites.some((s) => s.colors.includes(filter.color))) filter.color = null;
@@ -42,16 +68,19 @@ function draw() {
 
   const words = filter.text.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = sites.filter((site) => {
-    if (filter.category && (site.category || UNSORTED) !== filter.category) return false;
+    if (filter.category && categoryOf(site) !== filter.category) return false;
     if (filter.color && !site.colors.includes(filter.color)) return false;
     const text = `${site.title} ${site.url} ${site.category}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 
-  $("sites").replaceChildren(...shown.map(card));
-  $("filters").hidden = sites.length === 0;
-  $("export").hidden = sites.length === 0;
-  $("search").hidden = sites.length === 0;
+  // A filter that leaves only a few sites shows them all open.
+  const filtered = words.length > 0 || filter.category || filter.color;
+  drawShelves(shown, view === "covers" || (filtered && shown.length <= 6));
+
+  for (const id of ["filters", "views", "search", "export"]) $(id).hidden = sites.length === 0;
+  $("view-spines").ariaPressed = String(view === "spines");
+  $("view-covers").ariaPressed = String(view === "covers");
   $("count").textContent = sites.length
     ? shown.length === sites.length
       ? `${sites.length} saved`
@@ -61,72 +90,248 @@ function draw() {
   $("empty").hidden = shown.length > 0;
   $("clear").hidden = sites.length === 0;
   $("empty-text").textContent = sites.length
-    ? "Nothing matches."
+    ? "Nothing on the shelf matches."
     : "Nothing here yet. Open a website you like and click the Shelf icon in your toolbar, or press Alt+S.";
 }
 
-function drawFilters() {
-  const counts = new Map();
-  for (const site of sites) {
-    const name = site.category || UNSORTED;
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  const names = [...counts.keys()].sort(
+// Category names in alphabetical order, with "Unsorted" last.
+const categoryNames = () =>
+  [...new Set(sites.map(categoryOf))].sort(
     (a, b) => (a === UNSORTED) - (b === UNSORTED) || a.localeCompare(b),
   );
 
-  const redraw = (key, value) => () => {
-    filter[key] = value;
-    draw();
-    // Drawing replaces the buttons, so put keyboard focus back where it was.
-    document.querySelector(`[data-key="${key}"][aria-pressed="true"]`)?.focus();
-  };
-
+function drawFilters() {
   const tab = (label, value) => {
-    const button = el("button", { type: "button", className: "tab", textContent: label });
+    const button = el("button", { type: "button", textContent: label });
     button.ariaPressed = String(filter.category === value);
-    button.dataset.key = "category";
-    button.addEventListener("click", redraw("category", value));
+    button.addEventListener("click", () => {
+      filter.category = value;
+      draw();
+      // Drawing replaces the buttons, so put keyboard focus back where it was.
+      $("categories").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
     return button;
   };
-  $("categories").replaceChildren(tab("All", null), ...names.map((name) => tab(name, name)));
+  $("categories").replaceChildren(
+    tab("All", null),
+    ...categoryNames().map((name) => tab(name, name)),
+  );
 
+  drawRibbons();
+}
+
+// One bookmark ribbon for each color found in the saved sites. Ribbons stay in
+// the page while the set of colors is the same, so their length can animate.
+function drawRibbons() {
+  const bar = $("colors");
   const present = Object.keys(COLORS).filter((name) => sites.some((s) => s.colors.includes(name)));
-  $("colors").replaceChildren(
-    ...present.map((name) => {
-      const on = filter.color === name;
-      const label = name[0].toUpperCase() + name.slice(1);
-      const button = el("button", { type: "button", className: "dot", title: label });
-      button.ariaLabel = label;
-      button.ariaPressed = String(on);
-      button.dataset.key = "color";
-      button.style.setProperty("--dot", COLORS[name]);
-      button.addEventListener("click", redraw("color", on ? null : name));
-      return button;
-    }),
+
+  if ([...bar.children].map((ribbon) => ribbon.dataset.color).join() !== present.join()) {
+    bar.replaceChildren(
+      ...present.map((name) => {
+        const label = name[0].toUpperCase() + name.slice(1);
+        const ribbon = el("button", { type: "button", className: "ribbon", title: label });
+        ribbon.ariaLabel = label;
+        ribbon.dataset.color = name;
+        ribbon.style.setProperty("--color", COLORS[name]);
+        ribbon.addEventListener("click", () => {
+          filter.color = filter.color === name ? null : name;
+          draw();
+        });
+        return ribbon;
+      }),
+    );
+  }
+  for (const ribbon of bar.children) {
+    ribbon.ariaPressed = String(ribbon.dataset.color === filter.color);
+  }
+}
+
+/* ---------- Shelves ---------- */
+
+const GAP = 24; // between categories, and between covers; matches style.css
+const opened = new Set();
+
+const pen = document.createElement("canvas").getContext("2d");
+function labelWidth(text) {
+  pen.font = "600 15px Archivo, system-ui, sans-serif";
+  return pen.measureText(text).width + 6;
+}
+
+// Packs books onto shelves, category by category. In the spines view each shelf
+// always has exactly one open book, so its total width never changes and the
+// books stay put under the pointer.
+function drawShelves(shown, covers) {
+  const room = $("shelves").clientWidth;
+  const columns = Math.max(1, Math.round(room / 430));
+  const column = Math.floor((room - (columns - 1) * GAP) / columns);
+  const tallest = covers ? clamp(236, column * 0.74, 330) : clamp(236, innerWidth * 0.25, 330);
+  const cover = Math.floor(Math.min(tallest * 1.36, room - 3 * 48 - GAP));
+
+  const booksWidth = ({ books }) =>
+    books.reduce((sum, book, i) => sum + (covers ? column + (i ? GAP : 0) : book.thick + 2), 0);
+  const groupWidth = (group) => Math.max(group.label, booksWidth(group));
+  const shelfWidth = (groups) =>
+    (covers ? 0 : cover) + groups.reduce((sum, g, i) => sum + (i ? GAP : 0) + groupWidth(g), 0);
+
+  const shelves = [[]];
+  for (const name of categoryNames()) {
+    for (const site of shown.filter((s) => categoryOf(s) === name)) {
+      const tall = heightOf(site, tallest);
+      const book = { site, tall, thick: thickness(site.title, tall) };
+      const add = (groups) => {
+        if (groups.at(-1)?.name !== name) groups.push({ name, label: labelWidth(name), books: [] });
+        groups.at(-1).books.push(book);
+      };
+
+      const groups = shelves.at(-1);
+      add(groups);
+      const alone = groups.length === 1 && groups[0].books.length === 1;
+      if (shelfWidth(groups) > room && !alone) {
+        groups.at(-1).books.pop();
+        if (!groups.at(-1).books.length) groups.pop();
+        shelves.push([]);
+        add(shelves.at(-1));
+      }
+    }
+  }
+
+  $("shelves").replaceChildren(
+    ...shelves
+      .filter((groups) => groups.length)
+      .map((groups) => {
+        const shelf = el("section", { className: covers ? "shelf board covers" : "shelf board" });
+        const spare = clamp(0, room - shelfWidth(groups), 90);
+        shelf.style.setProperty("--cover", `${cover + Math.floor(spare)}px`);
+        shelf.style.setProperty("--column", `${column}px`);
+
+        const here = groups.flatMap((group) => group.books.map((book) => book.site));
+        const open =
+          here.find((site) => opened.has(site.id)) ??
+          here.reduce((a, b) => (b.savedAt > a.savedAt ? b : a));
+
+        for (const group of groups) {
+          const node = el(
+            "div",
+            { className: "group" },
+            el("h2", { textContent: group.name }),
+            el("ul", {}, ...group.books.map((b) => bookNode(b, covers || b.site === open))),
+          );
+          node.style.paddingRight = `${Math.max(0, groupWidth(group) - booksWidth(group))}px`;
+          shelf.append(node);
+        }
+        if (!covers) openOnPointer(shelf);
+        return shelf;
+      }),
   );
 }
 
-function card(site) {
-  const picture = el("span", { className: "shot" });
+function bookNode({ site, tall }, open) {
+  const picture = el("span", { className: "pic" });
   if (site.shot) {
     picture.append(el("img", { src: shotUrl(site), alt: "", loading: "lazy" }));
   } else {
-    picture.append(el("span", { className: "no-shot", textContent: domainOf(site.url) }));
+    picture.append(el("span", { className: "no-shot", textContent: "No screenshot" }));
   }
 
   const link = el(
     "a",
     { href: site.url, target: "_blank", rel: "noopener noreferrer", title: site.title },
-    picture,
-    el("span", { className: "title", textContent: site.title }),
-    el("span", { className: "domain", textContent: domainOf(site.url) }),
+    spine(site.title, toneOf(site), tall),
+    el("span", { className: "cover" }, picture),
   );
-  const edit = el("button", { type: "button", className: "link edit", textContent: "Edit" });
+  link.ariaLabel = site.title;
+
+  const edit = el("button", { type: "button", textContent: "Edit" });
   edit.ariaLabel = `Edit ${site.title}`;
   edit.addEventListener("click", () => openEditor(site));
-  return el("li", {}, link, edit);
+
+  const saved = new Date(site.savedAt);
+  const date = saved.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: saved.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
+  const strip = el(
+    "div",
+    { className: "strip" },
+    el(
+      "div",
+      {},
+      el("span", { textContent: domainOf(site.url) }),
+      el("time", { textContent: date, title: `Saved ${saved.toLocaleString()}` }),
+      edit,
+    ),
+  );
+
+  const book = el("li", { className: open ? "book open" : "book" }, link, strip);
+  book.dataset.id = site.id;
+  paint(book, site.title, toneOf(site), tall);
+  return book;
 }
+
+function openOnPointer(shelf) {
+  let timer;
+  const open = (book) => {
+    clearTimeout(timer);
+    if (book.classList.contains("open")) return;
+    for (const other of shelf.querySelectorAll(".open")) {
+      other.classList.remove("open");
+      opened.delete(other.dataset.id);
+    }
+    book.classList.add("open");
+    opened.add(book.dataset.id);
+  };
+
+  for (const book of shelf.querySelectorAll(".book")) {
+    const link = book.querySelector("a");
+    let firstTap = false;
+    book.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(timer);
+      timer = setTimeout(open, 60, book);
+    });
+    link.addEventListener("focus", () => open(book));
+    // On a touch screen the first tap opens the book and the second visits the site.
+    link.addEventListener("pointerdown", (event) => {
+      firstTap = event.pointerType !== "mouse" && !book.classList.contains("open");
+    });
+    link.addEventListener("click", (event) => {
+      if (!firstTap) return;
+      event.preventDefault();
+      firstTap = false;
+      open(book);
+    });
+  }
+  shelf.addEventListener("pointerleave", () => clearTimeout(timer));
+}
+
+// Left and right arrows walk along the shelves.
+$("shelves").addEventListener("keydown", (event) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step || !event.target.matches("a")) return;
+  event.preventDefault();
+  const links = [...$("shelves").querySelectorAll(".book a")];
+  links[links.indexOf(event.target) + step]?.focus();
+});
+
+for (const name of ["spines", "covers"]) {
+  $(`view-${name}`).addEventListener("click", () => {
+    view = name;
+    try {
+      localStorage.setItem("view", name);
+    } catch {}
+    draw();
+  });
+}
+
+let lastWidth = 0;
+new ResizeObserver(() => {
+  const width = $("shelves").clientWidth;
+  if (width === lastWidth) return;
+  lastWidth = width;
+  draw();
+}).observe($("shelves"));
 
 /* ---------- Search ---------- */
 
@@ -151,10 +356,19 @@ $("clear").addEventListener("click", () => {
 
 let editing;
 
+// The spine beside the form follows the name as it is typed.
+function drawEditSpine() {
+  const title = $("edit-name").value.trim() || domainOf(editing.site.url);
+  $("edit-spine").replaceChildren(spine(title, toneOf(editing.site), 290));
+}
+
+$("edit-name").addEventListener("input", drawEditSpine);
+
 async function openEditor(site) {
   $("edit-name").value = site.title;
   const category = await categoryPicker($("edit-category"), site.category);
   editing = { site, category };
+  drawEditSpine();
   $("editor").showModal();
 }
 
@@ -248,6 +462,7 @@ $("file").addEventListener("change", async () => {
       title: String(item.title || domainOf(url)),
       category: String(item.category || ""),
       colors: Array.isArray(item.colors) ? item.colors.filter((c) => Object.hasOwn(COLORS, c)) : [],
+      tone: readTone(item.tone),
       shot: await readShot(item.shot),
       savedAt: Number(item.savedAt) || Date.now(),
     });
@@ -256,6 +471,14 @@ $("file").addEventListener("change", async () => {
   await refresh();
   toast(added ? `Restored ${added} ${added === 1 ? "site" : "sites"}.` : "Everything in that backup is already here.");
 });
+
+function readTone(value) {
+  const valid =
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c));
+  return valid ? value : null;
+}
 
 async function readShot(value) {
   if (typeof value !== "string" || !/^data:image\/(webp|png|jpeg);base64,/.test(value)) return null;
@@ -268,3 +491,5 @@ async function readShot(value) {
 
 onChange(refresh);
 refresh();
+// Labels are measured with the real typeface once it has loaded.
+document.fonts.load("600 15px Archivo").then(draw);
