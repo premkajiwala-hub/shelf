@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+shelf-backup-*.json
+*.pem
+*.crx
+*.zip

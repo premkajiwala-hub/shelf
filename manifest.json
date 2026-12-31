@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Shelf",
+  "version": "1.0.0",
+  "description": "Save websites you like as a link and a screenshot.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "unlimitedStorage"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Save to Shelf",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+S"
+      }
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu40+hWtw07yqJx8ObR2NSnqySGkNF4i7Q51fhJvSnndKRkLYvYEfSWqmMY94p7/B+YxiUNhVg0GpQrr3vv0ReFbaO5cZccdjzFz5ylZlbMru+1gztgrVocE5rqRXcKXis2Mjs8vNu0e0XUMzjFGuOYsyPkkw8odfgDp7s5ri26usa5ZS8PrYPUAZ/d3ItiCDfYenz0QaMkPEMcuqkjcd0vouEKLuW/y9cWk2/N7TmEL8ltyepEuPlmgMFal+XYj7gkKWDq0ngdw9pBMyxviM8+RB2Ws4owpZr5Dr5WnCGRIppk6sO2adAv4tb8GRVkOtvIXVeKQS/2hRxRTEtNOgPQIDAQAB"
+}

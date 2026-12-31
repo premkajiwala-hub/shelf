@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Shelf</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <header>
+      <h1>Shelf</h1>
+      <button type="button" class="link" id="open">Open gallery</button>
+    </header>
+
+    <p id="message" role="status" hidden></p>
+
+    <form id="form" hidden>
+      <div class="shot"><img id="preview" alt="" hidden /></div>
+      <label>
+        Name
+        <input type="text" id="name" autocomplete="off" required />
+      </label>
+      <fieldset id="category"></fieldset>
+      <button type="submit" class="primary" id="save">Save</button>
+    </form>
+  </body>
+</html>

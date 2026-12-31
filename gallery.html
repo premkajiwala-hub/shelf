@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shelf</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="gallery.js"></script>
+  </head>
+  <body class="gallery">
+    <header>
+      <h1>Shelf</h1>
+      <input type="search" id="search" placeholder="Search" aria-label="Search saved sites" />
+    </header>
+
+    <nav aria-label="Filters" id="filters" hidden>
+      <div id="categories" role="group" aria-label="Category"></div>
+      <div id="colors" role="group" aria-label="Color"></div>
+    </nav>
+
+    <main>
+      <ul id="sites"></ul>
+      <div id="empty" hidden>
+        <p id="empty-text"></p>
+        <button type="button" class="link" id="clear">Clear filters</button>
+      </div>
+    </main>
+
+    <footer>
+      <span id="count" role="status"></span>
+      <button type="button" class="link" id="export">Download backup</button>
+      <button type="button" class="link" id="import">Restore backup</button>
+      <input type="file" id="file" accept=".json,application/json" hidden />
+    </footer>
+
+    <dialog id="editor" aria-label="Edit site">
+      <form method="dialog" id="edit-form">
+        <label>
+          Name
+          <input type="text" id="edit-name" autocomplete="off" required />
+        </label>
+        <fieldset id="edit-category"></fieldset>
+        <div class="actions">
+          <button type="submit" class="primary">Save changes</button>
+          <button type="button" class="link" id="cancel">Cancel</button>
+          <button type="button" class="link" id="remove">Remove</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" role="status" hidden>
+      <span id="toast-text"></span>
+      <button type="button" class="link" id="undo">Undo</button>
+    </div>
+  </body>
+</html>
