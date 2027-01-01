@@ -1,5 +1,5 @@
 import { cleanUrl, domainOf, findByUrl, putSite } from "./lib/db.js";
-import { processCapture } from "./lib/image.js";
+import { PALETTE, processCapture } from "./lib/image.js";
 import { categoryPicker } from "./lib/category.js";
 import { $, el } from "./lib/dom.js";
 import { spine, toneOf } from "./lib/spine.js";
@@ -72,6 +72,7 @@ async function start() {
         category: category(),
         colors,
         tone,
+        palette: capture ? PALETTE : existing?.palette,
         shot,
         savedAt: existing?.savedAt ?? Date.now(),
       });

@@ -1,5 +1,5 @@
-import { allSites, cleanUrl, deleteSite, domainOf, onChange, putSite, setTone } from "./lib/db.js";
-import { COLORS, toneFromShot } from "./lib/image.js";
+import { allSites, cleanUrl, deleteSite, domainOf, onChange, putSite, setLook } from "./lib/db.js";
+import { COLORS, PALETTE, readLook } from "./lib/image.js";
 import { categoryPicker } from "./lib/category.js";
 import { $, el } from "./lib/dom.js";
 import { heightOf, paint, spine, thickness, toneOf } from "./lib/spine.js";
@@ -38,21 +38,23 @@ async function refresh() {
   sites = await allSites();
   loaded = true;
   draw();
-  addMissingTones();
+  updateOldSites();
 }
 
-// Sites saved by an older version have no spine colors yet. Read them once.
+// Sites saved by an older version may have no spine colors, or colors read the
+// old way. Read their screenshots again, once.
 let reading = false;
-async function addMissingTones() {
-  const missing = sites.filter((site) => site.shot && !site.tone);
-  if (reading || !missing.length) return;
+async function updateOldSites() {
+  const old = sites.filter((site) => site.shot && (site.palette !== PALETTE || !site.tone));
+  if (reading || !old.length) return;
   reading = true;
-  for (const site of missing) {
+  for (const site of old) {
     try {
-      const tone = await toneFromShot(site.shot);
-      await setTone(site.id, tone);
+      const { colors, tone } = await readLook(site.shot);
+      const look = { colors, tone: site.tone ?? tone, palette: PALETTE };
+      await setLook(site.id, look);
       const current = sites.find((s) => s.id === site.id);
-      if (current) current.tone = tone;
+      if (current) Object.assign(current, look);
     } catch (error) {
       console.warn("Couldn’t read colors:", site.url, error);
     }
